@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">MoneyFlow</string>
+    <string name="app_tagline">Take Control of Your Money.</string>
+    <string name="widget_description">Track your MoneyFlow total balance, monthly spending, income, budgets, and upcoming bills.</string>
+</resources>

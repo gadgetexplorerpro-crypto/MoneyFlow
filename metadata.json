@@ -1,0 +1,6 @@
+{
+  "name": "MoneyFlow",
+  "description": "Take Control of Your Money. Complete offline-first personal finance, budgeting, accounts, savings goals, bills, debts, credit cards, net worth, subscriptions, receipts, and 20 financial calculators.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
