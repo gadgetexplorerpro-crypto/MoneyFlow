@@ -168,7 +168,17 @@ fun HomeDashboardScreen(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    IconButton(
+                        onClick = { onOpenSubScreen(SubScreen.GOOGLE_LOGIN) },
+                        modifier = Modifier.testTag("dashboard_google_login_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.AccountCircle,
+                            contentDescription = "Google Login, Privacy & Terms",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(
                         onClick = { onOpenSubScreen(SubScreen.GLOBAL_SEARCH) },
                         modifier = Modifier.testTag("dashboard_search_button")

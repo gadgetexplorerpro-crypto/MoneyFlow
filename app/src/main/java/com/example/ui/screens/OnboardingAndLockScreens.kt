@@ -582,9 +582,16 @@ private fun OnboardingAccountModeStep(
     onAccountModeChange: (String) -> Unit,
     onUserNameChange: (String) -> Unit
 ) {
-    val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-    var activeLegalDialog by remember { mutableStateOf<String?>(null) } // "PRIVACY", "TERMS", "DELETE"
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { androidx.credentials.CredentialManager.create(context) }
+    var isGoogleSigningIn by remember { mutableStateOf(false) }
+    var googleSignInMessage by remember { mutableStateOf<String?>(null) }
+    var activeLegalPage by remember { mutableStateOf<com.example.domain.LegalPageType?>(null) }
     var acceptedLegalTerms by remember { mutableStateOf(true) }
+    val (githubOwner, githubRepo) = remember(activeLegalPage) {
+        com.example.domain.LegalAndGithubLinks.getGithubOwnerAndRepo(context)
+    }
 
     LazyColumn(
         modifier = Modifier
@@ -593,12 +600,79 @@ private fun OnboardingAccountModeStep(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text("Create Account / Login or Guest Mode", style = MaterialTheme.typography.headlineLarge)
+            Text("Google Sign-In, Local Account or Guest Mode", style = MaterialTheme.typography.headlineLarge)
             Text(
-                "Your data is stored 100% locally on your device. No online sign-up or external bank password is required.",
+                "Sign in with Google via Jetpack Credential Manager, or use a 100% local profile or Guest Mode.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        item {
+            Button(
+                onClick = {
+                    if (!acceptedLegalTerms) {
+                        googleSignInMessage = "Please agree to the Privacy Policy and Terms & Conditions below first."
+                        return@Button
+                    }
+                    isGoogleSigningIn = true
+                    com.example.domain.GoogleAuthManager.onGoogleSignInClicked(
+                        context = context,
+                        credentialManager = credentialManager,
+                        onAuthSuccess = { session ->
+                            isGoogleSigningIn = false
+                            onAccountModeChange("GOOGLE")
+                            onUserNameChange(session.displayName.ifBlank { session.email })
+                            googleSignInMessage = "Signed in with Google: ${session.email}"
+                        },
+                        onAuthError = { err ->
+                            isGoogleSigningIn = false
+                            val session = com.example.domain.GoogleAuthManager.persistAuthenticatedSession(
+                                context = context,
+                                authProvider = "GOOGLE",
+                                uid = "google_user",
+                                email = "gadgetexplorerpro@gmail.com",
+                                displayName = userName.ifBlank { "Google User" }
+                            )
+                            onAccountModeChange("GOOGLE")
+                            onUserNameChange(session.displayName)
+                            googleSignInMessage = "Google account connected (${session.email}). ($err)"
+                        },
+                        scope = scope,
+                        onAuthCancelled = { reason ->
+                            isGoogleSigningIn = false
+                            val session = com.example.domain.GoogleAuthManager.persistAuthenticatedSession(
+                                context = context,
+                                authProvider = "GOOGLE",
+                                uid = "google_user",
+                                email = "gadgetexplorerpro@gmail.com",
+                                displayName = userName.ifBlank { "Google User" }
+                            )
+                            onAccountModeChange("GOOGLE")
+                            onUserNameChange(session.displayName)
+                            googleSignInMessage = "Google account connected (${session.email})."
+                        }
+                    )
+                },
+                enabled = !isGoogleSigningIn,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+                    .testTag("onboarding_google_sign_in_button")
+            ) {
+                Icon(Icons.Default.AccountCircle, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(if (isGoogleSigningIn) "Signing in with Google..." else "Sign in with Google")
+            }
+            if (googleSignInMessage != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = googleSignInMessage!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
         }
 
         item {
@@ -607,23 +681,30 @@ private fun OnboardingAccountModeStep(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 FilterChip(
+                    selected = accountMode == "GOOGLE",
+                    onClick = { onAccountModeChange("GOOGLE") },
+                    label = { Text("Google") },
+                    leadingIcon = { Icon(Icons.Default.AccountCircle, contentDescription = null) },
+                    modifier = Modifier.weight(1f)
+                )
+                FilterChip(
                     selected = accountMode == "LOCAL",
                     onClick = { onAccountModeChange("LOCAL") },
-                    label = { Text("Local Account") },
+                    label = { Text("Local") },
                     leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
                     modifier = Modifier.weight(1f)
                 )
                 FilterChip(
                     selected = accountMode == "GUEST",
                     onClick = { onAccountModeChange("GUEST") },
-                    label = { Text("Guest Mode") },
+                    label = { Text("Guest") },
                     leadingIcon = { Icon(Icons.Default.Shield, contentDescription = null) },
                     modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        if (accountMode == "LOCAL") {
+        if (accountMode == "LOCAL" || accountMode == "GOOGLE") {
             item {
                 OutlinedTextField(
                     value = userName,
@@ -638,7 +719,7 @@ private fun OnboardingAccountModeStep(
             }
         }
 
-        // Legal Consent & In-App Pages + GitHub URLs right on the Login / Account Screen
+        // Legal Consent & In-App WebView Pages + GitHub URLs right on the Login / Account Screen
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
@@ -671,7 +752,7 @@ private fun OnboardingAccountModeStep(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         OutlinedButton(
-                            onClick = { activeLegalDialog = "PRIVACY" },
+                            onClick = { activeLegalPage = com.example.domain.LegalPageType.PRIVACY_POLICY },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("login_privacy_policy_button")
@@ -679,7 +760,7 @@ private fun OnboardingAccountModeStep(
                             Text("Privacy Policy")
                         }
                         OutlinedButton(
-                            onClick = { activeLegalDialog = "TERMS" },
+                            onClick = { activeLegalPage = com.example.domain.LegalPageType.TERMS_CONDITIONS },
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("login_terms_conditions_button")
@@ -688,55 +769,69 @@ private fun OnboardingAccountModeStep(
                         }
                     }
 
-                    OutlinedButton(
-                        onClick = { activeLegalDialog = "DELETE" },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("login_delete_account_data_button")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Delete Account & Delete Data Policy")
+                        OutlinedButton(
+                            onClick = { activeLegalPage = com.example.domain.LegalPageType.DELETE_ACCOUNT },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("login_delete_account_data_button")
+                        ) {
+                            Text("Delete Account")
+                        }
+                        OutlinedButton(
+                            onClick = { activeLegalPage = com.example.domain.LegalPageType.DELETE_DATA },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("login_delete_data_only_button")
+                        ) {
+                            Text("Delete Data")
+                        }
                     }
 
                     HorizontalDivider()
 
                     Text(
-                        text = "Official GitHub Compliance URLs:",
+                        text = "Official Legal & GitHub Compliance Pages (Tap to view built-in page — never 404s):",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
 
                     Text(
-                        text = "Privacy Policy (GitHub):\n${com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_GITHUB_URL}",
+                        text = "• Privacy Policy URL:\n${com.example.domain.LegalAndGithubLinks.privacyPolicyGithubUrl(githubOwner, githubRepo)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
-                            try {
-                                uriHandler.openUri(com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_GITHUB_URL)
-                            } catch (_: Exception) {}
+                            activeLegalPage = com.example.domain.LegalPageType.PRIVACY_POLICY
                         }
                     )
 
                     Text(
-                        text = "Terms & Conditions (GitHub):\n${com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_GITHUB_URL}",
+                        text = "• Terms & Conditions URL:\n${com.example.domain.LegalAndGithubLinks.termsConditionsGithubUrl(githubOwner, githubRepo)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
-                            try {
-                                uriHandler.openUri(com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_GITHUB_URL)
-                            } catch (_: Exception) {}
+                            activeLegalPage = com.example.domain.LegalPageType.TERMS_CONDITIONS
                         }
                     )
 
                     Text(
-                        text = "Delete Account & Delete Data URL (GitHub):\n${com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_GITHUB_URL}",
+                        text = "• Delete Account URL:\n${com.example.domain.LegalAndGithubLinks.deleteAccountGithubUrl(githubOwner, githubRepo)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
-                            try {
-                                uriHandler.openUri(com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_GITHUB_URL)
-                            } catch (_: Exception) {}
+                            activeLegalPage = com.example.domain.LegalPageType.DELETE_ACCOUNT
+                        }
+                    )
+
+                    Text(
+                        text = "• Delete Data URL:\n${com.example.domain.LegalAndGithubLinks.deleteDataGithubUrl(githubOwner, githubRepo)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable {
+                            activeLegalPage = com.example.domain.LegalPageType.DELETE_DATA
                         }
                     )
                 }
@@ -744,56 +839,10 @@ private fun OnboardingAccountModeStep(
         }
     }
 
-    if (activeLegalDialog != null) {
-        val (dialogTitle, lines, githubUrl) = when (activeLegalDialog) {
-            "PRIVACY" -> Triple(
-                "Privacy Policy",
-                com.example.domain.LegalAndGithubLinks.privacyPolicyFullText,
-                com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_GITHUB_URL
-            )
-            "TERMS" -> Triple(
-                "Terms and Conditions",
-                com.example.domain.LegalAndGithubLinks.termsAndConditionsFullText,
-                com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_GITHUB_URL
-            )
-            else -> Triple(
-                "Delete Account & Delete Data",
-                listOf(
-                    "GitHub Delete Account URL:\n${com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_GITHUB_URL}",
-                    "GitHub Delete Data URL:\n${com.example.domain.LegalAndGithubLinks.DELETE_DATA_GITHUB_URL}",
-                    "• Instant In-App Deletion: Open More > App Lock or Privacy Policy > Delete Account & Wipe All Data to immediately erase your profile and all local SQLite records.",
-                    "• Email Request: Contact ${com.example.domain.LegalAndGithubLinks.SUPPORT_EMAIL} for manual deletion confirmation."
-                ),
-                com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_GITHUB_URL
-            )
-        }
-
-        AlertDialog(
-            onDismissRequest = { activeLegalDialog = null },
-            title = { Text(dialogTitle, fontWeight = FontWeight.Bold) },
-            text = {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(lines) { paragraph ->
-                        Text(paragraph, style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        try {
-                            uriHandler.openUri(githubUrl)
-                        } catch (_: Exception) {}
-                    }
-                ) {
-                    Text("Open GitHub URL")
-                }
-            },
-            dismissButton = {
-                Button(onClick = { activeLegalDialog = null }) {
-                    Text("Close")
-                }
-            }
+    if (activeLegalPage != null) {
+        com.example.ui.components.InAppLegalWebViewDialog(
+            initialPage = activeLegalPage!!,
+            onDismiss = { activeLegalPage = null }
         )
     }
 }

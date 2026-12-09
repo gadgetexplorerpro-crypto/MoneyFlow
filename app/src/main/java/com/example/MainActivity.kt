@@ -114,9 +114,28 @@ fun MoneyFlowAppRoot(viewModel: MoneyFlowViewModel) {
         }
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        com.example.domain.GoogleAuthManager.loadSession(context)
+    }
+    val googleAuthSession by com.example.domain.GoogleAuthManager.sessionFlow.collectAsStateWithLifecycle()
+
     // BackHandler for custom state navigation
     BackHandler(enabled = showAddTransactionModal || currentSubScreen != SubScreen.NONE || currentTab != MainTab.HOME) {
         viewModel.navigateBack()
+    }
+
+    if (!googleAuthSession.isAuthenticated) {
+        GoogleAuthLoginScreen(
+            currentSession = googleAuthSession,
+            isStandaloneSubScreen = false,
+            onAuthCompleted = { session ->
+                viewModel.syncGoogleAuthProfile(session.displayName, session.authProvider)
+                viewModel.showBanner("Signed in (${session.authProvider}: ${session.displayName.ifBlank { session.email }})")
+            },
+            onWipeAllData = { viewModel.wipeAllUserData() }
+        )
+        return
     }
 
     if (!prefs.isOnboardingCompleted) {
@@ -372,6 +391,20 @@ fun MoneyFlowAppRoot(viewModel: MoneyFlowViewModel) {
                                 receipts = receipts,
                                 onSaveRecentSearch = { viewModel.saveRecentSearch(it) },
                                 onClearRecentSearches = { viewModel.clearRecentSearches() },
+                                onBack = { viewModel.navigateBack() }
+                            )
+                            SubScreen.GOOGLE_LOGIN -> GoogleAuthLoginScreen(
+                                currentSession = googleAuthSession,
+                                isStandaloneSubScreen = true,
+                                onAuthCompleted = { session ->
+                                    viewModel.syncGoogleAuthProfile(session.displayName, session.authProvider)
+                                    viewModel.showBanner("Signed in as ${session.displayName.ifBlank { session.email }}")
+                                    viewModel.navigateBack()
+                                },
+                                onSignOutCompleted = {
+                                    viewModel.showBanner("Signed out.")
+                                },
+                                onWipeAllData = { viewModel.wipeAllUserData() },
                                 onBack = { viewModel.navigateBack() }
                             )
                             else -> SettingsAndLegalSubScreen(

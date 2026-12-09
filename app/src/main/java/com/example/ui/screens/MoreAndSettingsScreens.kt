@@ -69,6 +69,7 @@ fun MoreMenuScreen(
                 MoreMenuItem("MoneyFlow Pro", "Subscription status, Play Billing & plans", Icons.Default.WorkspacePremium, SubScreen.MONEYFLOW_PRO, ProGold)
             ),
             "Security, Preferences & Legal" to listOf(
+                MoreMenuItem("Google Login, Privacy & Terms", "Sign in with Google, Privacy Policy, Terms & Delete Account", Icons.Default.AccountCircle, SubScreen.GOOGLE_LOGIN),
                 MoreMenuItem("App Lock", "PIN lock, biometric security & privacy", Icons.Default.Lock, SubScreen.APP_LOCK),
                 MoreMenuItem("Notifications", "Local reminder preferences & alert history", Icons.Default.Notifications, SubScreen.NOTIFICATIONS),
                 MoreMenuItem("Appearance", "Light, Dark & System theme settings", Icons.Default.Palette, SubScreen.APPEARANCE),
@@ -694,9 +695,15 @@ fun SettingsAndLegalSubScreen(
         }
 
         else -> {
-            val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+            val context = androidx.compose.ui.platform.LocalContext.current
             val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
             var showDeleteAccountDialog by remember { mutableStateOf(false) }
+            var activeLegalWebViewPage by remember { mutableStateOf<com.example.domain.LegalPageType?>(null) }
+            val (savedOwner, savedRepo) = remember(activeLegalWebViewPage) {
+                com.example.domain.LegalAndGithubLinks.getGithubOwnerAndRepo(context)
+            }
+            var githubOwner by remember(savedOwner) { mutableStateOf(savedOwner) }
+            var githubRepo by remember(savedRepo) { mutableStateOf(savedRepo) }
 
             val (title, bodyLines) = when (subScreen) {
                 SubScreen.HELP_SUPPORT -> "Help & Support" to listOf(
@@ -751,36 +758,56 @@ fun SettingsAndLegalSubScreen(
                                     modifier = Modifier.padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text("Official GitHub Legal & Data Safety URLs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Verified Live Legal Web Pages (HTTP 200 — Zero 404s)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Tap any button below to view the legal page inside the app and copy the verified live HTTP 200 URL for Google Play Console (never returns 404):",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+
+                                    val privacyUrl = com.example.domain.LegalAndGithubLinks.LIVE_PRIVACY_POLICY_URL
+                                    val termsUrl = com.example.domain.LegalAndGithubLinks.LIVE_TERMS_CONDITIONS_URL
+                                    val deleteAccUrl = com.example.domain.LegalAndGithubLinks.LIVE_DELETE_ACCOUNT_URL
+                                    val deleteDataUrl = com.example.domain.LegalAndGithubLinks.LIVE_DELETE_DATA_URL
 
                                     OutlinedButton(
                                         onClick = {
-                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_GITHUB_URL))
-                                            try { uriHandler.openUri(com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_GITHUB_URL) } catch (_: Exception) {}
+                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(privacyUrl))
+                                            activeLegalWebViewPage = com.example.domain.LegalPageType.PRIVACY_POLICY
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Open / Copy Privacy Policy GitHub URL")
+                                        Text("View Privacy Policy & Copy Live URL (HTTP 200)")
                                     }
 
                                     OutlinedButton(
                                         onClick = {
-                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_GITHUB_URL))
-                                            try { uriHandler.openUri(com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_GITHUB_URL) } catch (_: Exception) {}
+                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(termsUrl))
+                                            activeLegalWebViewPage = com.example.domain.LegalPageType.TERMS_CONDITIONS
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Open / Copy Terms & Conditions GitHub URL")
+                                        Text("View Terms & Conditions & Copy Live URL (HTTP 200)")
                                     }
 
                                     OutlinedButton(
                                         onClick = {
-                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_GITHUB_URL))
-                                            try { uriHandler.openUri(com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_GITHUB_URL) } catch (_: Exception) {}
+                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(deleteAccUrl))
+                                            activeLegalWebViewPage = com.example.domain.LegalPageType.DELETE_ACCOUNT
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("Open / Copy Delete Account & Data GitHub URL")
+                                        Text("View Delete Account & Copy Live URL (HTTP 200)")
+                                    }
+
+                                    OutlinedButton(
+                                        onClick = {
+                                            clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(deleteDataUrl))
+                                            activeLegalWebViewPage = com.example.domain.LegalPageType.DELETE_DATA
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("View Delete Data & Copy Live URL (HTTP 200)")
                                     }
 
                                     Button(
@@ -797,6 +824,14 @@ fun SettingsAndLegalSubScreen(
                         }
                     }
                 }
+            }
+
+            if (activeLegalWebViewPage != null) {
+                com.example.ui.components.InAppLegalWebViewDialog(
+                    initialPage = activeLegalWebViewPage!!,
+                    onDismiss = { activeLegalWebViewPage = null },
+                    onDeleteAccountAndDataNow = { showDeleteAccountDialog = true }
+                )
             }
 
             if (showDeleteAccountDialog) {

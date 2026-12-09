@@ -47,6 +47,7 @@ enum class SubScreen {
     APPEARANCE,
     LANGUAGE,
     GLOBAL_SEARCH,
+    GOOGLE_LOGIN,
     HELP_SUPPORT,
     PRIVACY_POLICY,
     TERMS_CONDITIONS,
@@ -289,6 +290,17 @@ class MoneyFlowViewModel(
                 themeMode = themeMode
             )
             _isAppUnlocked.value = true
+        }
+    }
+
+    fun syncGoogleAuthProfile(displayName: String, authProvider: String) {
+        viewModelScope.launch {
+            repository.updatePreferences {
+                it.copy(
+                    userName = displayName.ifBlank { it.userName },
+                    accountMode = authProvider
+                )
+            }
         }
     }
 
