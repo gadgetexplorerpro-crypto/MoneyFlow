@@ -589,9 +589,6 @@ private fun OnboardingAccountModeStep(
     var googleSignInMessage by remember { mutableStateOf<String?>(null) }
     var activeLegalPage by remember { mutableStateOf<com.example.domain.LegalPageType?>(null) }
     var acceptedLegalTerms by remember { mutableStateOf(true) }
-    val (githubOwner, githubRepo) = remember(activeLegalPage) {
-        com.example.domain.LegalAndGithubLinks.getGithubOwnerAndRepo(context)
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -794,13 +791,13 @@ private fun OnboardingAccountModeStep(
                     HorizontalDivider()
 
                     Text(
-                        text = "Official Legal & GitHub Compliance Pages (Tap to view built-in page — never 404s):",
+                        text = "Official GitHub Legal URLs:",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary
                     )
 
                     Text(
-                        text = "• Privacy Policy URL:\n${com.example.domain.LegalAndGithubLinks.privacyPolicyGithubUrl(githubOwner, githubRepo)}",
+                        text = "• Privacy Policy:\n${com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_URL}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
@@ -809,7 +806,7 @@ private fun OnboardingAccountModeStep(
                     )
 
                     Text(
-                        text = "• Terms & Conditions URL:\n${com.example.domain.LegalAndGithubLinks.termsConditionsGithubUrl(githubOwner, githubRepo)}",
+                        text = "• Terms & Conditions:\n${com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_URL}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
@@ -818,7 +815,7 @@ private fun OnboardingAccountModeStep(
                     )
 
                     Text(
-                        text = "• Delete Account URL:\n${com.example.domain.LegalAndGithubLinks.deleteAccountGithubUrl(githubOwner, githubRepo)}",
+                        text = "• Delete Account:\n${com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_URL}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {
@@ -827,7 +824,7 @@ private fun OnboardingAccountModeStep(
                     )
 
                     Text(
-                        text = "• Delete Data URL:\n${com.example.domain.LegalAndGithubLinks.deleteDataGithubUrl(githubOwner, githubRepo)}",
+                        text = "• Delete Data:\n${com.example.domain.LegalAndGithubLinks.DELETE_DATA_URL}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clickable {

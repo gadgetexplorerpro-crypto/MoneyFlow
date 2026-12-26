@@ -64,12 +64,6 @@ fun GoogleAuthLoginScreen(
     var activeLegalPage by remember { mutableStateOf<LegalPageType?>(null) }
     var showDeleteAccountConfirm by remember { mutableStateOf(false) }
 
-    val (savedOwner, savedRepo) = remember(activeLegalPage) {
-        LegalAndGithubLinks.getGithubOwnerAndRepo(context)
-    }
-    var githubOwner by remember(savedOwner) { mutableStateOf(savedOwner) }
-    var githubRepo by remember(savedRepo) { mutableStateOf(savedRepo) }
-
     // Attempt silent auto sign-in on startup when unauthenticated
     LaunchedEffect(Unit) {
         if (!currentSession.isAuthenticated && !isStandaloneSubScreen) {
@@ -533,61 +527,55 @@ fun GoogleAuthLoginScreen(
                             HorizontalDivider()
 
                             Text(
-                                text = "Verified Live Legal URLs (HTTP 200 — Zero 404s, Play Console Ready):",
+                                text = "Official GitHub URLs (One URL per Page):",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary
                             )
 
-                            val privacyUrl = LegalAndGithubLinks.LIVE_PRIVACY_POLICY_URL
-                            val termsUrl = LegalAndGithubLinks.LIVE_TERMS_CONDITIONS_URL
-                            val deleteAccUrl = LegalAndGithubLinks.LIVE_DELETE_ACCOUNT_URL
-                            val deleteDataUrl = LegalAndGithubLinks.LIVE_DELETE_DATA_URL
+                            val privacyUrl = LegalAndGithubLinks.PRIVACY_POLICY_URL
+                            val termsUrl = LegalAndGithubLinks.TERMS_CONDITIONS_URL
+                            val deleteAccUrl = LegalAndGithubLinks.DELETE_ACCOUNT_URL
+                            val deleteDataUrl = LegalAndGithubLinks.DELETE_DATA_URL
 
                             LegalUrlRow(
-                                label = "Privacy Policy URL (Live HTTP 200)",
+                                label = "Privacy Policy (GitHub URL)",
                                 url = privacyUrl,
                                 onOpenPage = { activeLegalPage = LegalPageType.PRIVACY_POLICY },
                                 onOpenExternal = { LegalAndGithubLinks.openUrlInExternalBrowser(context, privacyUrl) },
                                 onCopyUrl = {
                                     clipboardManager.setText(AnnotatedString(privacyUrl))
-                                    authStatusMessage = "Copied Privacy Policy URL to clipboard."
+                                    authStatusMessage = "Copied Privacy Policy GitHub URL."
                                 }
                             )
                             LegalUrlRow(
-                                label = "Terms & Conditions URL (Live HTTP 200)",
+                                label = "Terms & Conditions (GitHub URL)",
                                 url = termsUrl,
                                 onOpenPage = { activeLegalPage = LegalPageType.TERMS_CONDITIONS },
                                 onOpenExternal = { LegalAndGithubLinks.openUrlInExternalBrowser(context, termsUrl) },
                                 onCopyUrl = {
                                     clipboardManager.setText(AnnotatedString(termsUrl))
-                                    authStatusMessage = "Copied Terms & Conditions URL to clipboard."
+                                    authStatusMessage = "Copied Terms & Conditions GitHub URL."
                                 }
                             )
                             LegalUrlRow(
-                                label = "Delete Account URL (Live HTTP 200)",
+                                label = "Delete Account (GitHub URL)",
                                 url = deleteAccUrl,
                                 onOpenPage = { activeLegalPage = LegalPageType.DELETE_ACCOUNT },
                                 onOpenExternal = { LegalAndGithubLinks.openUrlInExternalBrowser(context, deleteAccUrl) },
                                 onCopyUrl = {
                                     clipboardManager.setText(AnnotatedString(deleteAccUrl))
-                                    authStatusMessage = "Copied Delete Account URL to clipboard."
+                                    authStatusMessage = "Copied Delete Account GitHub URL."
                                 }
                             )
                             LegalUrlRow(
-                                label = "Delete Data URL (Live HTTP 200)",
+                                label = "Delete Data (GitHub URL)",
                                 url = deleteDataUrl,
                                 onOpenPage = { activeLegalPage = LegalPageType.DELETE_DATA },
                                 onOpenExternal = { LegalAndGithubLinks.openUrlInExternalBrowser(context, deleteDataUrl) },
                                 onCopyUrl = {
                                     clipboardManager.setText(AnnotatedString(deleteDataUrl))
-                                    authStatusMessage = "Copied Delete Data URL to clipboard."
+                                    authStatusMessage = "Copied Delete Data GitHub URL."
                                 }
-                            )
-
-                            Text(
-                                text = "GitHub Pages Ready ($githubOwner/$githubRepo): push this repo to GitHub and enable GitHub Pages (/docs) to also host on https://$githubOwner.github.io/$githubRepo/",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
                             if (currentSession.isAuthenticated) {

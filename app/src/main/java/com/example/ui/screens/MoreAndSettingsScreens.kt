@@ -695,15 +695,9 @@ fun SettingsAndLegalSubScreen(
         }
 
         else -> {
-            val context = androidx.compose.ui.platform.LocalContext.current
             val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
             var showDeleteAccountDialog by remember { mutableStateOf(false) }
             var activeLegalWebViewPage by remember { mutableStateOf<com.example.domain.LegalPageType?>(null) }
-            val (savedOwner, savedRepo) = remember(activeLegalWebViewPage) {
-                com.example.domain.LegalAndGithubLinks.getGithubOwnerAndRepo(context)
-            }
-            var githubOwner by remember(savedOwner) { mutableStateOf(savedOwner) }
-            var githubRepo by remember(savedRepo) { mutableStateOf(savedRepo) }
 
             val (title, bodyLines) = when (subScreen) {
                 SubScreen.HELP_SUPPORT -> "Help & Support" to listOf(
@@ -758,17 +752,17 @@ fun SettingsAndLegalSubScreen(
                                     modifier = Modifier.padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text("Verified Live Legal Web Pages (HTTP 200 — Zero 404s)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Official GitHub Legal URLs", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "Tap any button below to view the legal page inside the app and copy the verified live HTTP 200 URL for Google Play Console (never returns 404):",
+                                        "Tap any button below to view the full page in-app and copy its single official GitHub URL:",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
 
-                                    val privacyUrl = com.example.domain.LegalAndGithubLinks.LIVE_PRIVACY_POLICY_URL
-                                    val termsUrl = com.example.domain.LegalAndGithubLinks.LIVE_TERMS_CONDITIONS_URL
-                                    val deleteAccUrl = com.example.domain.LegalAndGithubLinks.LIVE_DELETE_ACCOUNT_URL
-                                    val deleteDataUrl = com.example.domain.LegalAndGithubLinks.LIVE_DELETE_DATA_URL
+                                    val privacyUrl = com.example.domain.LegalAndGithubLinks.PRIVACY_POLICY_URL
+                                    val termsUrl = com.example.domain.LegalAndGithubLinks.TERMS_CONDITIONS_URL
+                                    val deleteAccUrl = com.example.domain.LegalAndGithubLinks.DELETE_ACCOUNT_URL
+                                    val deleteDataUrl = com.example.domain.LegalAndGithubLinks.DELETE_DATA_URL
 
                                     OutlinedButton(
                                         onClick = {
@@ -777,7 +771,7 @@ fun SettingsAndLegalSubScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("View Privacy Policy & Copy Live URL (HTTP 200)")
+                                        Text("View Privacy Policy & Copy GitHub URL")
                                     }
 
                                     OutlinedButton(
@@ -787,7 +781,7 @@ fun SettingsAndLegalSubScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("View Terms & Conditions & Copy Live URL (HTTP 200)")
+                                        Text("View Terms & Conditions & Copy GitHub URL")
                                     }
 
                                     OutlinedButton(
@@ -797,7 +791,7 @@ fun SettingsAndLegalSubScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("View Delete Account & Copy Live URL (HTTP 200)")
+                                        Text("View Delete Account & Copy GitHub URL")
                                     }
 
                                     OutlinedButton(
@@ -807,7 +801,7 @@ fun SettingsAndLegalSubScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text("View Delete Data & Copy Live URL (HTTP 200)")
+                                        Text("View Delete Data & Copy GitHub URL")
                                     }
 
                                     Button(

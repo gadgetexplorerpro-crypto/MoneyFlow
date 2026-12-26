@@ -38,17 +38,10 @@ fun InAppLegalWebViewDialog(
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     var currentPage by remember { mutableStateOf(initialPage) }
-    val (savedOwner, savedRepo) = remember { LegalAndGithubLinks.getGithubOwnerAndRepo(context) }
-    var githubOwner by remember { mutableStateOf(savedOwner) }
-    var githubRepo by remember { mutableStateOf(savedRepo) }
-    var showGithubPagesSetup by remember { mutableStateOf(false) }
     var copiedNotice by remember { mutableStateOf<String?>(null) }
 
-    val currentLiveUrl = remember(currentPage) {
-        LegalAndGithubLinks.liveUrlFor(currentPage)
-    }
-    val currentGithubPagesUrl = remember(currentPage, githubOwner, githubRepo) {
-        LegalAndGithubLinks.githubPagesUrlFor(currentPage, githubOwner, githubRepo)
+    val currentGithubUrl = remember(currentPage) {
+        LegalAndGithubLinks.githubUrlFor(currentPage)
     }
 
     Dialog(
@@ -78,7 +71,7 @@ fun InAppLegalWebViewDialog(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Verified live page (HTTP 200 • Zero 404s)",
+                            text = "MoneyFlow (${LegalAndGithubLinks.PACKAGE_NAME})",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -110,7 +103,7 @@ fun InAppLegalWebViewDialog(
                     }
                 }
 
-                // Live Verified Play Console URL + Optional GitHub Pages Setup
+                // Single Authoritative GitHub URL Bar
                 Card(
                     shape = RoundedCornerShape(12.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -122,23 +115,14 @@ fun InAppLegalWebViewDialog(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Live Verified URL (Play Console Ready):",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            TextButton(onClick = { showGithubPagesSetup = !showGithubPagesSetup }) {
-                                Text(if (showGithubPagesSetup) "Hide GitHub Pages" else "GitHub Pages URL")
-                            }
-                        }
+                        Text(
+                            text = "GitHub URL (${currentPage.title}):",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
 
                         Text(
-                            text = currentLiveUrl,
+                            text = currentGithubUrl,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.primary
                         )
@@ -150,22 +134,22 @@ fun InAppLegalWebViewDialog(
                         ) {
                             OutlinedButton(
                                 onClick = {
-                                    clipboard.setText(AnnotatedString(currentLiveUrl))
-                                    copiedNotice = "Copied live URL!"
+                                    clipboard.setText(AnnotatedString(currentGithubUrl))
+                                    copiedNotice = "Copied GitHub URL!"
                                 }
                             ) {
                                 Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Copy URL")
+                                Text("Copy GitHub URL")
                             }
                             FilledTonalButton(
                                 onClick = {
-                                    LegalAndGithubLinks.openUrlInExternalBrowser(context, currentLiveUrl)
+                                    LegalAndGithubLinks.openUrlInExternalBrowser(context, currentGithubUrl)
                                 }
                             ) {
                                 Icon(Icons.Default.OpenInBrowser, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Open Live Page")
+                                Text("Open GitHub")
                             }
                         }
 
@@ -176,53 +160,10 @@ fun InAppLegalWebViewDialog(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
-
-                        if (showGithubPagesSetup) {
-                            HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                            Text(
-                                text = "GitHub Pages URL (active after pushing to GitHub & enabling Pages from /docs):",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
-                                    value = githubOwner,
-                                    onValueChange = {
-                                        githubOwner = it
-                                        LegalAndGithubLinks.saveGithubOwnerAndRepo(context, it, githubRepo)
-                                    },
-                                    label = { Text("GitHub Username") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                OutlinedTextField(
-                                    value = githubRepo,
-                                    onValueChange = {
-                                        githubRepo = it
-                                        LegalAndGithubLinks.saveGithubOwnerAndRepo(context, githubOwner, it)
-                                    },
-                                    label = { Text("Repo Name") },
-                                    singleLine = true,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            Text(
-                                text = currentGithubPagesUrl,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                            TextButton(
-                                onClick = {
-                                    clipboard.setText(AnnotatedString(currentGithubPagesUrl))
-                                    copiedNotice = "Copied GitHub Pages URL!"
-                                }
-                            ) {
-                                Text("Copy GitHub Pages URL")
-                            }
-                        }
                     }
                 }
 
-                // Embedded Android WebView rendering the bundled HTML page (0% chance of 404)
+                // Embedded Android WebView rendering the bundled HTML page (works offline & online)
                 Box(
                     modifier = Modifier
                         .weight(1f)
